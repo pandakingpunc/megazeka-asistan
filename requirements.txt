@@ -1,0 +1,9 @@
+faster-whisper==1.2.1
+av>=11,<17  # av 19 metadata_errors parametresini kaldırdı; faster-whisper 1.2.1 onu kullanıyor
+ctranslate2>=4.0,<5
+PySide6>=6.8,<7
+sounddevice>=0.5,<1
+numpy>=1.26,<3
+huggingface_hub>=0.21,<3
+requests>=2.31,<3
+pytest>=8,<10

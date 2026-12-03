@@ -1,0 +1,10 @@
+.venv/
+.build-sayi/
+.build-gemma/
+build/
+dist/
+__pycache__/
+*.pyc
+*.gguf
+.pytest_cache/
+/build-pyinstaller.log
