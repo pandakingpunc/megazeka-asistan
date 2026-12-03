@@ -13,6 +13,10 @@ Her şey bilgisayarınızda çalışır; ses ve metin hiçbir sunucuya gönderil
 aynı kurulum/indirme mimarisini, kişisel sözlük (kullanıcı notları) biçimini, `llama-server` yönetimini
 ve PyInstaller paketlemesini temel alır.
 
+**İndir:** [Sürümler](https://github.com/pandakingpunc/megazeka-asistan/releases) sayfasındaki
+`MegazekaAsistan-0.1.0-win64.zip` dosyasını açın, `MegazekaAsistan.exe`'yi çalıştırın. İlk açılışta modeller iner
+(önerilen Gemma'ya göre ~7–10 GB). Exe imzasız olduğu için Windows SmartScreen uyarı verebilir: "Ek bilgi → Yine de çalıştır".
+
 ![Ana ekran](docs/gorsel/ana-ekran.png)
 
 ## İlk açılışta ne iner
@@ -25,7 +29,7 @@ ve PyInstaller paketlemesini temel alır.
 |---|---|---:|
 | **Whisper** (faster-whisper / CTranslate2) | `large-v3-turbo` (RAM < 8 GB ise `small` ~0,5 GB) | ~1,6 GB |
 | **Çıkarım motoru** (`llama.cpp`) | `b12844` hazır Windows Vulkan derlemesi (NVIDIA/AMD/Intel; GPU yoksa CPU) | ~39 MB |
-| **Megazeka-Sayı v3.0** (ByT5-base + LoRA, CT2 `int8`) | `pandakingpunc/megazeka-sayi-ct2` (veya Ayarlar → Yerel klasör) | ~583 MB |
+| **Megazeka-Sayı v3.0** (ByT5-base + LoRA, CT2 `int8`) | [`pandakingpunc/megazeka-sayi-ct2`](https://huggingface.co/pandakingpunc/megazeka-sayi-ct2) (veya Ayarlar → Yerel klasör) | ~583 MB |
 | **Megazeka-Dikte v1.4** (Qwen3.5-4B, Q4_K_M GGUF) | `pandakingpunc/megazeka-dikte-tr-GGUF` | ~2,8 GB |
 | **Gemma 4** (resmî Google QAT Q4_0 GGUF, yalnız metin) | Donanıma göre önerilen boyut (ör. `E4B` 5,15 GB veya `E2B` 3,35 GB) | 3,35–17,65 GB |
 
@@ -167,17 +171,17 @@ Bu makinede ölçüldü: **NVIDIA GeForce RTX 4060 (8 GB VRAM), 16 GB RAM, Windo
 
 **Bilinen sınırlar:**
 
-- Megazeka-Sayı CT2 deposu (`pandakingpunc/megazeka-sayi-ct2`) henüz Hugging Face'e yüklenmeden önce yerel klasörle (`--sayi-klasoru` veya Ayarlar → "Yerel Sayı modeli klasörü") kullanılır.
 - Whisper, sistemde cuBLAS 12 / cuDNN 9 DLL'leri yoksa otomatik olarak CPU (`int8`) yedek yoluna düşer.
 - Windows'ta Türkçe SAPI sesi kurulu değilse sesli okuma seçeneği devre dışı görünür (Ayarlar → Zaman ve dil → Konuşma üzerinden Türkçe ses eklenebilir).
-- 12B, 26B A4B ve 31B Gemma 4 modelleri bu makinede (8 GB VRAM) indirilip ölçülmedi; öneri eşikleri dosya boyutu ve sabit temel yükten hesaplandı.
+- 12B, 26B A4B ve 31B Gemma 4 modelleri bu makinede (8 GB VRAM) indirilip ölçülmedi; öneri eşikleri dosya boyutu ve sabit temel yükten hesaplandı. Büyük kartta ölçüm için hazır defter: [colab/gemma_bellek_olcumu.ipynb](colab/gemma_bellek_olcumu.ipynb) (sonraki sürümde eşikler bununla güncellenecek).
+- Canlı mikrofon kaydı bu sürümde ses dosyası ve API ile denendi; Dikte, kendini düzeltmeyi her zaman tam toparlamayabilir (ekran görüntüsündeki "pardon" örneği).
 - Paketlenmiş `MegazekaAsistan.exe` imzasız ve konsolsuzdur (Windows SmartScreen uyarısı verebilir).
 
 ## Bağlantılar
 
 - [megazeka-dikte-app](https://github.com/pandakingpunc/megazeka-dikte-app) (masaüstü uygulama temeli)
 - [megazeka-dikte](https://github.com/pandakingpunc/megazeka-dikte) · [Hugging Face (GGUF)](https://huggingface.co/pandakingpunc/megazeka-dikte-tr-GGUF)
-- [megazeka-sayi](https://github.com/pandakingpunc/megazeka-sayi) · [Hugging Face (LoRA)](https://huggingface.co/pandakingpunc/megazeka-sayi-byt5-tr-itn)
+- [megazeka-sayi](https://github.com/pandakingpunc/megazeka-sayi) · [Hugging Face (LoRA)](https://huggingface.co/pandakingpunc/megazeka-sayi-byt5-tr-itn) · [Hugging Face (CTranslate2, uygulamanın kullandığı)](https://huggingface.co/pandakingpunc/megazeka-sayi-ct2)
 
 ## Lisans
 

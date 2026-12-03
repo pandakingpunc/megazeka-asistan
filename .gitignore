@@ -8,3 +8,4 @@ __pycache__/
 *.gguf
 .pytest_cache/
 /build-pyinstaller.log
+briefs/
