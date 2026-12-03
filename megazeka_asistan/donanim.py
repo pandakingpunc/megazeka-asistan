@@ -97,7 +97,13 @@ class GemmaModeli:
 
 
 # Resmî Google QAT Q4_0 GGUF adayları (Apache-2.0, kapılı değil; yalnız metin modeli, mmproj inmez).
-# Eşikler `reports/bellek-olcumu.md` ölçümlerine göre belirlenir (Whisper + Dikte + Gemma aynı anda belleğe sığmalı).
+# Eşikler `reports/bellek-olcumu.md` ölçüm ve hesaplarına dayanır (Whisper + Sayı + Dikte + Gemma birlikte):
+#   - Sabit temel yük (ölçülen): Masaüstü ~1,5 GB VRAM + Dikte v1.4 ~2,87 GB VRAM (Whisper ve Sayı CPU'da).
+#   - E2B (ölçülen): GPU'da +1,34 GB VRAM (68–93 tok/sn, PLE CPU_Mapped); CPU'da 16,5 tok/sn → ayrık GPU şart değil.
+#   - E4B (ölçülen): GPU'da +2,91 GB VRAM (toplam 7,24/8,0 GB, 62–66 tok/sn, PLE CPU_Mapped); CPU'da 8,1–8,8 tok/sn
+#     (<10 tok/sn akıcılık sınırı) → 8 GB+ ayrık VRAM ve 16 GB+ RAM gerekli.
+#   - 12B, 26B A4B, 31B (ölçülmedi, hesaplandı): dosya boyutu + Dikte (2,9 GB) + sistem/KV marjı ile muhafazakâr eşikler;
+#     yalnız ihtiyacı açıkça karşılayan büyük kartlarda önerilir (12B→16 GB, 26B→24 GB, 31B→32 GB VRAM).
 GEMMA_MODELLERI: tuple[GemmaModeli, ...] = (
     GemmaModeli(
         anahtar="e2b",
@@ -107,7 +113,7 @@ GEMMA_MODELLERI: tuple[GemmaModeli, ...] = (
         boyut_bayt=3_349_516_256,
         min_vram_gb=0.0,
         min_ram_gb=8.0,
-        aciklama="En hafif seçenek; düşük VRAM veya 8–16 GB RAM için.",
+        aciklama="En hafif seçenek; CPU'da bile akıcı (~16,5 tok/sn), 8 GB+ RAM için.",
     ),
     GemmaModeli(
         anahtar="e4b",
@@ -117,7 +123,7 @@ GEMMA_MODELLERI: tuple[GemmaModeli, ...] = (
         boyut_bayt=5_154_941_280,
         min_vram_gb=7.5,
         min_ram_gb=15.0,
-        aciklama="Dengeli seçenek; 8 GB+ VRAM ve 16 GB+ RAM'de akıcı.",
+        aciklama="Dengeli seçenek; 8 GB+ ayrık VRAM ve 16 GB+ RAM'de akıcı (~65 tok/sn).",
     ),
     GemmaModeli(
         anahtar="12b",
@@ -125,9 +131,9 @@ GEMMA_MODELLERI: tuple[GemmaModeli, ...] = (
         repo="google/gemma-4-12B-it-qat-q4_0-gguf",
         dosya="gemma-4-12b-it-qat-q4_0.gguf",
         boyut_bayt=6_975_879_296,
-        min_vram_gb=11.5,
+        min_vram_gb=15.0,
         min_ram_gb=15.0,
-        aciklama="Yüksek kalite; 12 GB+ VRAM ve 16 GB+ RAM önerilir.",
+        aciklama="Yüksek kalite (hesaplanan eşik); 16 GB+ ayrık VRAM ve 16 GB+ RAM önerilir.",
     ),
     GemmaModeli(
         anahtar="26b",
@@ -135,9 +141,9 @@ GEMMA_MODELLERI: tuple[GemmaModeli, ...] = (
         repo="google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
         dosya="gemma-4-26B_q4_0-it.gguf",
         boyut_bayt=14_439_363_584,
-        min_vram_gb=19.0,
+        min_vram_gb=22.0,
         min_ram_gb=30.0,
-        aciklama="MoE (aktif 4B); 20 GB+ VRAM ve 32 GB+ RAM gerekir.",
+        aciklama="MoE aktif 4B (hesaplanan eşik); 24 GB+ ayrık VRAM ve 32 GB+ RAM gerekir.",
     ),
     GemmaModeli(
         anahtar="31b",
@@ -145,9 +151,9 @@ GEMMA_MODELLERI: tuple[GemmaModeli, ...] = (
         repo="google/gemma-4-31B-it-qat-q4_0-gguf",
         dosya="gemma-4-31B_q4_0-it.gguf",
         boyut_bayt=17_651_001_568,
-        min_vram_gb=23.0,
+        min_vram_gb=28.0,
         min_ram_gb=30.0,
-        aciklama="En büyük yoğun model; 24 GB+ VRAM ve 32 GB+ RAM gerekir.",
+        aciklama="En büyük yoğun model (hesaplanan eşik); 32 GB+ ayrık VRAM ve 32 GB+ RAM gerekir.",
     ),
 )
 
@@ -299,9 +305,9 @@ def donanim_tespit() -> DonanimBilgisi:
 
 
 def _etiket_gb(deger: float) -> int:
-    """Uyarı metinleri için teknik tolerans eşiğini kullanıcı dostu nominal GB'a yuvarlar (ör. 7.5→8, 15.0→16, 30.0→32)."""
+    """Uyarı metinleri için teknik tolerans eşiğini kullanıcı dostu nominal GB'a yuvarlar (ör. 7.5→8, 22→24, 28→32)."""
     for nominal in (4, 6, 8, 12, 16, 20, 24, 32, 48, 64):
-        if abs(deger - nominal) <= 2.0 and deger <= nominal:
+        if deger <= nominal and (nominal - deger) <= 4.0:
             return nominal
     return round(deger)
 
