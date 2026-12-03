@@ -298,6 +298,14 @@ def donanim_tespit() -> DonanimBilgisi:
     return DonanimBilgisi(ram_bayt=ram, gpular=_gpulari_birlestir(reg_gpu, nv_gpu))
 
 
+def _etiket_gb(deger: float) -> int:
+    """Uyarı metinleri için teknik tolerans eşiğini kullanıcı dostu nominal GB'a yuvarlar (ör. 7.5→8, 15.0→16, 30.0→32)."""
+    for nominal in (4, 6, 8, 12, 16, 20, 24, 32, 48, 64):
+        if abs(deger - nominal) <= 2.0 and deger <= nominal:
+            return nominal
+    return round(deger)
+
+
 def _model_uyarisi(model: GemmaModeli, donanim: DonanimBilgisi) -> str:
     if donanim.ram_bayt <= 0:
         if model.anahtar == "e2b":
@@ -307,9 +315,9 @@ def _model_uyarisi(model: GemmaModeli, donanim: DonanimBilgisi) -> str:
     vram_gb = donanim.vram_gb
     eksikler = []
     if ram_gb < model.min_ram_gb:
-        eksikler.append(f"en az {round(model.min_ram_gb)} GB RAM önerilir")
+        eksikler.append(f"en az {_etiket_gb(model.min_ram_gb)} GB RAM önerilir")
     if model.min_vram_gb > 0 and vram_gb < model.min_vram_gb:
-        eksikler.append(f"en az {round(model.min_vram_gb)} GB ayrık VRAM önerilir")
+        eksikler.append(f"en az {_etiket_gb(model.min_vram_gb)} GB ayrık VRAM önerilir")
     if not eksikler:
         return ""
     return "Yavaş çalışabilir veya belleğe sığmayabilir (" + ", ".join(eksikler) + ")."

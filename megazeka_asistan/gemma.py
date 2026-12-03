@@ -239,11 +239,11 @@ class GemmaSohbet:
                         raise RuntimeError(
                             f"Gemma 4 HTTP {yanit.status_code} hatası verdi: {ayrinti}"
                         )
-                    for ham_satir in yanit.iter_lines(decode_unicode=True):
+                    for ham_satir in yanit.iter_lines(decode_unicode=False):
                         self.sunucu._acik_mi()
                         if not ham_satir:
                             continue
-                        satir = ham_satir.strip()
+                        satir = ham_satir.decode("utf-8", errors="replace").strip()
                         if not satir.startswith("data:"):
                             continue
                         veri = satir[5:].strip()

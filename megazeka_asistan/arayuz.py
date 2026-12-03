@@ -7,7 +7,7 @@ from threading import Event
 from time import monotonic
 
 from PySide6.QtCore import QThread, QTimer, Qt, Signal
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtGui import QKeySequence, QPalette, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -78,15 +78,28 @@ def _gemma_secenekleri_doldur(kutu: QComboBox, oneri, secili_anahtar: str):
     kutu.blockSignals(False)
 
 
+def _koyu_tema_mi() -> bool:
+    uyg = QApplication.instance()
+    if uyg is None:
+        return False
+    return uyg.palette().color(QPalette.ColorRole.Window).lightness() < 128
+
+
 class ZincirSeridi(QFrame):
     """Üstte Whisper → Sayı → Dikte → Gemma 4 durum ve süre şeridi."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._koyu = _koyu_tema_mi()
         self.setFrameShape(QFrame.Shape.StyledPanel)
-        self.setStyleSheet(
-            "ZincirSeridi { background: #f4f6f9; border: 1px solid #d5dbe3; border-radius: 6px; }"
-        )
+        if self._koyu:
+            self.setStyleSheet(
+                "ZincirSeridi { background: #262a32; border: 1px solid #3a404d; border-radius: 6px; }"
+            )
+        else:
+            self.setStyleSheet(
+                "ZincirSeridi { background: #f4f6f9; border: 1px solid #d5dbe3; border-radius: 6px; }"
+            )
         duzen = QHBoxLayout(self)
         duzen.setContentsMargins(10, 6, 10, 6)
         duzen.setSpacing(6)
@@ -94,7 +107,7 @@ class ZincirSeridi(QFrame):
         for sira, (anahtar, ad) in enumerate(ZINCIR_ASAMALARI):
             if sira > 0:
                 ok = QLabel("→")
-                ok.setStyleSheet("color: #7c8798; font-weight: bold;")
+                ok.setStyleSheet("color: #8c96a8; font-weight: bold; border: none; background: transparent;")
                 duzen.addWidget(ok)
             lbl = QLabel(f"{ad}: bekliyor")
             lbl.setTextFormat(Qt.TextFormat.PlainText)
@@ -103,15 +116,23 @@ class ZincirSeridi(QFrame):
             duzen.addWidget(lbl, 1)
             self._etiketler[anahtar] = lbl
 
-    @staticmethod
-    def _stil(durum: str) -> str:
-        renkler = {
-            "bekliyor": ("#eef1f5", "#4c566a", "#cfd6e0"),
-            "calisiyor": ("#fff4db", "#9a5b00", "#e6b85c"),
-            "bitti": ("#e5f6eb", "#1f6f3c", "#8bc9a0"),
-            "atlandi": ("#f2f3f5", "#7c8594", "#d9dde3"),
-            "hata": ("#fdeaea", "#a82424", "#e39b9b"),
-        }
+    def _stil(self, durum: str) -> str:
+        if self._koyu:
+            renkler = {
+                "bekliyor": ("#2f3540", "#c8d0dc", "#454e5e"),
+                "calisiyor": ("#453516", "#ffd166", "#8c681c"),
+                "bitti": ("#1b3b29", "#8ee0aa", "#2f6e4b"),
+                "atlandi": ("#2b2f38", "#8f98a8", "#3e4452"),
+                "hata": ("#4a1f24", "#ff9aa2", "#8f3740"),
+            }
+        else:
+            renkler = {
+                "bekliyor": ("#eef1f5", "#4c566a", "#cfd6e0"),
+                "calisiyor": ("#fff4db", "#9a5b00", "#e6b85c"),
+                "bitti": ("#e5f6eb", "#1f6f3c", "#8bc9a0"),
+                "atlandi": ("#f2f3f5", "#7c8594", "#d9dde3"),
+                "hata": ("#fdeaea", "#a82424", "#e39b9b"),
+            }
         arka, yazi, kenar = renkler.get(durum, renkler["bekliyor"])
         return (
             f"background: {arka}; color: {yazi}; border: 1px solid {kenar}; "
@@ -164,9 +185,23 @@ class SohbetKarti(QFrame):
         parent=None,
     ):
         super().__init__(parent)
+        koyu = _koyu_tema_mi()
         self.setFrameShape(QFrame.Shape.StyledPanel)
+        if koyu:
+            kart_arka, kart_kenar = "#262a32", "#3a404d"
+            k_baslik_renk, k_balon_arka, k_balon_yazi = "#82b4ff", "#1f2b3d", "#eef3fa"
+            ara_dugme_renk, ara_arka, ara_kenar, ara_baslik_renk, ara_yazi = "#a3b1c6", "#1e222a", "#333946", "#9aa6b8", "#d5dce6"
+            a_baslik_renk, a_balon_arka, a_balon_yazi = "#7be09e", "#1d2e24", "#e9f7ee"
+            sure_renk = "#9aa6b8"
+        else:
+            kart_arka, kart_kenar = "#ffffff", "#dce2ea"
+            k_baslik_renk, k_balon_arka, k_balon_yazi = "#2b547e", "#eef4fb", "#1b2430"
+            ara_dugme_renk, ara_arka, ara_kenar, ara_baslik_renk, ara_yazi = "#546274", "#f8f9fb", "#e3e7ee", "#526072", "#2d3748"
+            a_baslik_renk, a_balon_arka, a_balon_yazi = "#1f6f3c", "#f5fbf7", "#18231c"
+            sure_renk = "#6b7687"
+
         self.setStyleSheet(
-            "SohbetKarti { background: #ffffff; border: 1px solid #dce2ea; border-radius: 8px; }"
+            f"SohbetKarti {{ background: {kart_arka}; border: 1px solid {kart_kenar}; border-radius: 8px; }}"
         )
         duzen = QVBoxLayout(self)
         duzen.setContentsMargins(12, 10, 12, 10)
@@ -175,7 +210,7 @@ class SohbetKarti(QFrame):
         # Kullanıcı mesajı
         ust = QHBoxLayout()
         k_baslik = QLabel("Siz")
-        k_baslik.setStyleSheet("color: #2b547e; font-weight: bold;")
+        k_baslik.setStyleSheet(f"color: {k_baslik_renk}; font-weight: bold; border: none; background: transparent;")
         ust.addWidget(k_baslik)
         ust.addStretch(1)
         duzen.addLayout(ust)
@@ -183,7 +218,7 @@ class SohbetKarti(QFrame):
         self.kullanici_etiketi = _etiket(temiz or ham)
         self.kullanici_etiketi.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.kullanici_etiketi.setStyleSheet(
-            "background: #eef4fb; border-radius: 6px; padding: 8px 10px; color: #1b2430;"
+            f"background: {k_balon_arka}; border-radius: 6px; padding: 8px 10px; color: {k_balon_yazi}; border: none;"
         )
         duzen.addWidget(self.kullanici_etiketi)
 
@@ -194,36 +229,45 @@ class SohbetKarti(QFrame):
         self.ara_dugme.setChecked(True)
         self.ara_dugme.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.ara_dugme.setArrowType(Qt.ArrowType.DownArrow)
-        self.ara_dugme.setStyleSheet("QToolButton { border: none; color: #546274; font-size: 11px; }")
+        self.ara_dugme.setStyleSheet(
+            f"QToolButton {{ border: none; background: transparent; color: {ara_dugme_renk}; font-size: 11px; }}"
+        )
         self.ara_dugme.toggled.connect(self._ara_ac_kapa)
         duzen.addWidget(self.ara_dugme, alignment=Qt.AlignmentFlag.AlignLeft)
 
         self.ara_kutu = QFrame()
         self.ara_kutu.setStyleSheet(
-            "QFrame { background: #f8f9fb; border: 1px solid #e3e7ee; border-radius: 5px; }"
+            f"QFrame {{ background: {ara_arka}; border: 1px solid {ara_kenar}; border-radius: 5px; }}"
         )
         ara_duzen = QFormLayout(self.ara_kutu)
-        ara_duzen.setContentsMargins(8, 6, 8, 6)
+        ara_duzen.setContentsMargins(10, 6, 10, 6)
         ara_duzen.setSpacing(4)
         self.ham_lbl = _etiket(ham)
         self.sayi_lbl = _etiket(sayi_sonrasi)
         self.dikte_lbl = _etiket(dikte_sonrasi)
         for l in (self.ham_lbl, self.sayi_lbl, self.dikte_lbl):
-            l.setStyleSheet("color: #424e5e; font-size: 11px; border: none;")
+            l.setStyleSheet(f"color: {ara_yazi}; font-size: 11px; border: none; background: transparent;")
             l.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        ara_duzen.addRow("Whisper ham:" if ses_girdisi else "Ham girdi:", self.ham_lbl)
-        ara_duzen.addRow("Sayı sonrası:", self.sayi_lbl)
-        ara_duzen.addRow("Dikte sonrası:", self.dikte_lbl)
+        for baslik_metin, deger_lbl in (
+            ("Whisper ham:" if ses_girdisi else "Ham girdi:", self.ham_lbl),
+            ("Sayı sonrası:", self.sayi_lbl),
+            ("Dikte sonrası:", self.dikte_lbl),
+        ):
+            b_lbl = QLabel(baslik_metin)
+            b_lbl.setStyleSheet(
+                f"color: {ara_baslik_renk}; font-size: 11px; font-weight: 600; border: none; background: transparent;"
+            )
+            ara_duzen.addRow(b_lbl, deger_lbl)
         duzen.addWidget(self.ara_kutu)
 
         # Gemma 4 cevabı
         a_ust = QHBoxLayout()
         a_baslik = QLabel("Gemma 4")
-        a_baslik.setStyleSheet("color: #1f6f3c; font-weight: bold;")
+        a_baslik.setStyleSheet(f"color: {a_baslik_renk}; font-weight: bold; border: none; background: transparent;")
         a_ust.addWidget(a_baslik)
         a_ust.addStretch(1)
         self.sure_lbl = QLabel("")
-        self.sure_lbl.setStyleSheet("color: #6b7687; font-size: 11px;")
+        self.sure_lbl.setStyleSheet(f"color: {sure_renk}; font-size: 11px; border: none; background: transparent;")
         a_ust.addWidget(self.sure_lbl)
         if sesli_okunabilir and oku_fn is not None:
             self.oku_dugmesi = QPushButton("Sesli oku")
@@ -240,7 +284,7 @@ class SohbetKarti(QFrame):
         self.cevap_etiketi = _etiket("Yanıt bekleniyor…")
         self.cevap_etiketi.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.cevap_etiketi.setStyleSheet(
-            "background: #f5fbf7; border-radius: 6px; padding: 8px 10px; color: #18231c;"
+            f"background: {a_balon_arka}; border-radius: 6px; padding: 8px 10px; color: {a_balon_yazi}; border: none;"
         )
         duzen.addWidget(self.cevap_etiketi)
 
@@ -571,7 +615,7 @@ class AnaPencere(QMainWindow):
         self.durum = _etiket("Hazır.")
         self.durum.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.durum.setMaximumHeight(90)
-        self.durum.setStyleSheet("color: #424e5e;")
+        self.durum.setStyleSheet("color: #9aa6b8;" if _koyu_tema_mi() else "color: #424e5e;")
         duzen.addWidget(self.durum)
 
         # Kısayol: uygulama odaktayken Ctrl+Boşluk ile kayıt başlat/durdur
@@ -716,7 +760,14 @@ class AnaPencere(QMainWindow):
         # Konuşma akışı
         self.sohbet_alani = QScrollArea()
         self.sohbet_alani.setWidgetResizable(True)
-        self.sohbet_alani.setStyleSheet("QScrollArea { background: #f6f8fb; border: 1px solid #d5dbe3; border-radius: 6px; }")
+        if _koyu_tema_mi():
+            self.sohbet_alani.setStyleSheet(
+                "QScrollArea { background: #1c1f26; border: 1px solid #353b47; border-radius: 6px; }"
+            )
+        else:
+            self.sohbet_alani.setStyleSheet(
+                "QScrollArea { background: #f6f8fb; border: 1px solid #d5dbe3; border-radius: 6px; }"
+            )
         self.sohbet_icerik = QWidget()
         self.sohbet_icerik.setStyleSheet("background: transparent;")
         self.sohbet_duzeni = QVBoxLayout(self.sohbet_icerik)

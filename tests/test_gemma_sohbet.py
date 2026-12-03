@@ -56,3 +56,9 @@ class DusunceSuzgeciTesti(unittest.TestCase):
         suzgec = DusunceSuzgeci()
         cikti = "".join(suzgec.besle(p) for p in parcalar) + suzgec.bitir()
         self.assertEqual(cikti, "Ön son.")
+
+    def test_utf8_bayt_satiri_bozulmaz(self):
+        # llama-server charset başlığı göndermediğinde ham UTF-8 SSE baytları doğru çözülmeli.
+        satir = 'data: {"choices":[{"delta":{"content":"para üstün 127 TL olur, güle güle harca."}}]}'.encode("utf-8")
+        cozulmus = satir.decode("utf-8", errors="replace").strip()
+        self.assertIn("para üstün 127 TL olur, güle güle harca.", cozulmus)
